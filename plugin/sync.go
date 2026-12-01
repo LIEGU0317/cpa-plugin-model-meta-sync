@@ -115,9 +115,25 @@ func parseUpstreamModel(raw json.RawMessage) upstreamModel {
 	if len(m.Input) == 0 && jsonBool(obj["enable_vision_input"]) {
 		m.Input = []string{"text", "image"}
 	}
-	m.Reasoning = jsonBool(obj["reasoning"]) || jsonBool(obj["supports_reasoning"]) || jsonBool(obj["only_reasoning"]) || jsonBool(obj["enable_reason"])
+	m.Reasoning = upstreamReasoning(obj)
 	m.Levels = upstreamLevels(obj)
 	return m
+}
+
+// Keep the existing flags' OR semantics. StepFun is a fallback only when
+// none declares a boolean; an explicit false is not a missing field.
+func upstreamReasoning(obj map[string]json.RawMessage) bool {
+	declared := false
+	for _, key := range []string{"reasoning", "supports_reasoning", "only_reasoning"} {
+		var flag *bool
+		if json.Unmarshal(obj[key], &flag) == nil && flag != nil {
+			if *flag {
+				return true
+			}
+			declared = true
+		}
+	}
+	return !declared && jsonBool(obj["enable_reason"])
 }
 
 // cpaThinkingLevels are the level names CPA understands. Anything else an
@@ -125,12 +141,9 @@ func parseUpstreamModel(raw json.RawMessage) upstreamModel {
 // the config has to stay within CPA's schema, not mirror the upstream dialect.
 var cpaThinkingLevels = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
-// upstreamLevels reads the reasoning ladder from the shapes gateways use:
-// reasoning_levels (strings), supported_reasoning_levels ([{effort}]),
-// reasoning_supported_efforts and reasoning_effort_support_list (strings).
-// A reasoning-only model that publishes
-// just a single reasoning_effort gets that one level, which is exactly what it
-// accepts. Unknown level names are filtered out.
+// upstreamLevels prefers existing ladder formats and the reasoning-only
+// single effort before falling back to StepFun's reasoning_effort_support_list.
+// Unknown level names are filtered out.
 func upstreamLevels(obj map[string]json.RawMessage) []string {
 	var levels []string
 	levels = append(levels, jsonStrings(obj["reasoning_levels"])...)
@@ -149,12 +162,12 @@ func upstreamLevels(obj map[string]json.RawMessage) []string {
 	if len(levels) == 0 {
 		levels = append(levels, jsonStrings(obj["reasoning_supported_efforts"])...)
 	}
-	if len(levels) == 0 {
-		levels = append(levels, jsonStrings(obj["reasoning_effort_support_list"])...)
-	}
 	levels = filterThinkingLevels(levels)
 	if len(levels) == 0 && jsonBool(obj["only_reasoning"]) {
 		levels = filterThinkingLevels([]string{jsonString(obj["reasoning_effort"])})
+	}
+	if len(levels) == 0 {
+		levels = filterThinkingLevels(jsonStrings(obj["reasoning_effort_support_list"]))
 	}
 	return levels
 }

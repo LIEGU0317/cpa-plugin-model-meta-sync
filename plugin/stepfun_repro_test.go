@@ -81,6 +81,11 @@ func TestStepFunReasoningFallback(t *testing.T) {
 	}{
 		{"filter and normalize", `"enable_reason":true,"reasoning_effort_support_list":[" Low ","low","turbo","MAX"]`, []string{"low", "max"}},
 		{"explicit ladder wins", `"enable_reason":true,"reasoning_levels":["medium"],"reasoning_effort_support_list":["max"]`, []string{"medium"}},
+		{"explicit false wins", `"reasoning":false,"enable_reason":true,"reasoning_effort_support_list":["max"]`, nil},
+		{"legacy false wins", `"supports_reasoning":false,"enable_reason":true,"reasoning_effort_support_list":["max"]`, nil},
+		{"existing flags still use OR", `"reasoning":false,"supports_reasoning":true,"reasoning_levels":["high"],"enable_reason":false`, []string{"high"}},
+		{"null is not a boolean declaration", `"reasoning":null,"enable_reason":true,"reasoning_effort_support_list":["max"]`, []string{"max"}},
+		{"legacy single effort wins", `"only_reasoning":true,"reasoning_effort":"high","reasoning_effort_support_list":["low","max"]`, []string{"high"}},
 		{"no support flag", `"reasoning_effort_support_list":["max"]`, nil},
 		{"no valid levels", `"enable_reason":true,"reasoning_effort_support_list":["turbo"]`, nil},
 	} {

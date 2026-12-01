@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4
+
+- **Keep existing reasoning declarations authoritative.** Use `enable_reason` only when no
+  existing reasoning flag provides a boolean. Prefer the existing `only_reasoning` single-effort
+  rule to StepFun's ladder fallback.
+
 ## 0.4.3
 
 - **Sync StepFun Token Plan model metadata.** Recognize `enable_vision_input`, `enable_reason` and
