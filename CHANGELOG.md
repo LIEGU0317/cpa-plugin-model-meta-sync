@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- **Sync StepFun Token Plan model metadata.** Recognize `enable_vision_input`, `enable_reason` and
+  `reasoning_effort_support_list`. Keep explicit input modalities and recognized ladder formats ahead
+  of the new fallbacks. Do not infer output modalities or display labels from these flags.
+
 ## 0.4.2
 
 - **`proxy-url: direct` / `none` no longer breaks the catalog fetch.** CPA spells "no proxy for this

@@ -35,7 +35,6 @@ type upstreamModel struct {
 	Output        []string
 	Reasoning     bool
 	Levels        []string
-	hasModalities bool
 }
 
 type upstreamList struct {
@@ -110,10 +109,13 @@ func parseUpstreamModel(raw json.RawMessage) upstreamModel {
 		if json.Unmarshal(mods, &shape) == nil {
 			m.Input = cleanStrings(shape.Input)
 			m.Output = cleanStrings(shape.Output)
-			m.hasModalities = len(m.Input) > 0 || len(m.Output) > 0
 		}
 	}
-	m.Reasoning = jsonBool(obj["reasoning"]) || jsonBool(obj["supports_reasoning"]) || jsonBool(obj["only_reasoning"])
+	// StepFun catalogs can report vision separately from modalities.
+	if len(m.Input) == 0 && jsonBool(obj["enable_vision_input"]) {
+		m.Input = []string{"text", "image"}
+	}
+	m.Reasoning = jsonBool(obj["reasoning"]) || jsonBool(obj["supports_reasoning"]) || jsonBool(obj["only_reasoning"]) || jsonBool(obj["enable_reason"])
 	m.Levels = upstreamLevels(obj)
 	return m
 }
@@ -124,8 +126,9 @@ func parseUpstreamModel(raw json.RawMessage) upstreamModel {
 var cpaThinkingLevels = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
 // upstreamLevels reads the reasoning ladder from the shapes gateways use:
-// reasoning_levels (strings), supported_reasoning_levels ([{effort}]) and
-// reasoning_supported_efforts (strings). A reasoning-only model that publishes
+// reasoning_levels (strings), supported_reasoning_levels ([{effort}]),
+// reasoning_supported_efforts and reasoning_effort_support_list (strings).
+// A reasoning-only model that publishes
 // just a single reasoning_effort gets that one level, which is exactly what it
 // accepts. Unknown level names are filtered out.
 func upstreamLevels(obj map[string]json.RawMessage) []string {
@@ -145,6 +148,9 @@ func upstreamLevels(obj map[string]json.RawMessage) []string {
 	}
 	if len(levels) == 0 {
 		levels = append(levels, jsonStrings(obj["reasoning_supported_efforts"])...)
+	}
+	if len(levels) == 0 {
+		levels = append(levels, jsonStrings(obj["reasoning_effort_support_list"])...)
 	}
 	levels = filterThinkingLevels(levels)
 	if len(levels) == 0 && jsonBool(obj["only_reasoning"]) {
