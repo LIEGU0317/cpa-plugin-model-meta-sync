@@ -119,7 +119,8 @@ python3 - "${work}/plugins.json" "${VERSION}" <<'PY'
 import json
 import sys
 
-payload = json.load(open(sys.argv[1]))
+with open(sys.argv[1], encoding="utf-8") as file:
+    payload = json.load(file)
 want = sys.argv[2]
 plugins = [p for p in payload["plugins"] if p["id"] == "model-meta-sync"]
 if not plugins:
@@ -144,7 +145,8 @@ python3 - "${work}/sync.json" <<'PY'
 import json
 import sys
 
-report = json.load(open(sys.argv[1]))
+with open(sys.argv[1], encoding="utf-8") as file:
+    report = json.load(file)
 if not report.get("ok") or not report.get("written"):
     sys.exit(f"sync did not write: {json.dumps(report)[:400]}")
 provider = report["providers"][0]
@@ -171,7 +173,8 @@ python3 - "${work}/sync2.json" <<'PY'
 import json
 import sys
 
-report = json.load(open(sys.argv[1]))
+with open(sys.argv[1], encoding="utf-8") as file:
+    report = json.load(file)
 if report.get("written"):
     sys.exit("second sync rewrote the config; the plugin is not idempotent")
 print("idempotency ok: written=false")
