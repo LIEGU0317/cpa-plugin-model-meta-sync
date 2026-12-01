@@ -1043,9 +1043,14 @@ func (p *pluginState) runSync(ctx context.Context, opts syncOptions) (*RunReport
 	}
 	report.Written = true
 	report.Backup = backup
+	noteOwnWrite(report.ConfigHashAfter)
+	if errHistory := recordHistory(report); errHistory != nil {
+		const warning = "config written, but model metadata change history could not be saved"
+		report.Warnings = append(report.Warnings, warning)
+		fmt.Printf("[model-meta-sync] %s: %v\n", warning, errHistory)
+	}
 	report.DurationMS = time.Since(started).Milliseconds()
 	p.storeReport(report)
-	noteOwnWrite(report.ConfigHashAfter)
 	return report, nil
 }
 

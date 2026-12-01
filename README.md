@@ -24,7 +24,7 @@ longer have to be typed by hand.</p>
   style does not have to be declared anywhere.
 - Packaging: plugin-store layout - `<id>_<version>_<goos>_<goarch>.zip` with the library at the zip
   root plus `checksums.txt` (see [Releases](#releases)).
-- Current release: **0.4.4**.
+- Current release: **0.4.5**.
 
 ## Why a plugin
 
@@ -113,7 +113,7 @@ Each platform archive holds exactly one dynamic library at its root (`model-meta
 `model-meta-sync.dylib` or `model-meta-sync.dll`) - the only layout the host installer accepts:
 
 ```bash
-VERSION=0.3.1
+VERSION=0.4.5
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/model-meta-sync_${VERSION}_linux_amd64.zip
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -203,6 +203,16 @@ in the sandbox: a model added to a running CPA was enriched within one reload cy
 
 Details and rollback: [`runbook/deploy.md`](runbook/deploy.md).
 
+## Sync change history
+
+Open **变更日志** in the CPA Management Center sidebar to see the provider, model, field, and before/after
+values for each successful write. Enter the CPA management key when opening the page; the panel does
+not pass its credentials to plugin pages, and the page keeps the key only in memory for refreshes.
+
+The read-only page shows the latest 50 writes, newest first. Preview, failed, and no-op runs are
+excluded. History starts with the first write after upgrading and survives config reloads and restarts.
+The plugin stores it beside the CPA config as `<config_path>.model-meta-sync-history.json`.
+
 ## Management API
 
 Requires the normal CPA management key (`X-Management-Key` or `Authorization: Bearer ...`).
@@ -212,6 +222,7 @@ Requires the normal CPA management key (`X-Management-Key` or `Authorization: Be
 | GET | `/v0/management/model-meta-sync/status` | last run report + effective config |
 | GET | `/v0/management/model-meta-sync/config` | effective config + redacted raw plugin config |
 | GET | `/v0/management/model-meta-sync/preview` | dry run: compute the patch, write nothing |
+| GET | `/v0/management/model-meta-sync/changelog` | recorded writes with per-field before/after values |
 | POST | `/v0/management/model-meta-sync/sync` | fetch upstream `/v1/models` and write; `?dry_run=1`, `?provider=Name` |
 
 Every upstream failing -> HTTP 502, `ok:false`, file untouched. Unknown provider name -> 400.
@@ -232,7 +243,7 @@ The plugin registers the descriptor the management UI and the plugin store read
 | `ConfigFields` | every `plugins.configs.model-meta-sync` key with type, default, enum values and description |
 
 `Logo` is the card image in the store and the management plugin list; `ConfigFields` is what the
-plugin's configuration form is generated from, so the plugin ships no UI of its own.
+plugin's configuration form is generated from.
 `plugin/metadata_test.go` enforces both: it fails when a parsed config key is not advertised (or an
 advertised key is not parsed), when a field has no description, and when an advertised default drifts
 from the value `parseConfig` applies.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+
+- Added a read-only **变更日志** page in the CPA Management Center sidebar, with the provider, model,
+  field, and before/after values for the latest 50 successful metadata writes. History persists across
+  reloads and restarts and is also available through the authenticated management API.
+
 ## 0.4.4
 
 - **Keep existing reasoning declarations authoritative.** Use `enable_reason` only when no

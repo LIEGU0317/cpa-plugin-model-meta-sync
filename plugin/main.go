@@ -30,10 +30,10 @@ const (
 // pluginVersion is the metadata version CPA reports and the store compares
 // against the release tag. Release builds stamp it from the tag:
 //
-//	-ldflags "-X main.pluginVersion=0.4.0"
+//	-ldflags "-X main.pluginVersion=0.4.5"
 //
 // The default keeps a plain `go build` working during development.
-var pluginVersion = "0.4.4"
+var pluginVersion = "0.4.5"
 
 type pluginState struct {
 	mu         sync.Mutex
@@ -90,8 +90,7 @@ func buildPlugin(configYAML []byte, pluginDir string) (*pluginState, error) {
 // metadata is the plugin descriptor CPA registers and the plugin store
 // renders. Every value here is part of the plugin standard: the four identity
 // fields are mandatory, Logo is the display asset and ConfigFields lets the
-// management UI render the plugin-owned configuration form without the plugin
-// shipping its own UI.
+// management UI render the plugin-owned configuration form.
 func (p *pluginState) metadata() pluginapi.Metadata {
 	return pluginapi.Metadata{
 		Name:             pluginName,
@@ -149,6 +148,11 @@ func (p *pluginState) RegisterManagement(_ context.Context, _ pluginapi.Manageme
 			makeRoute("GET", routePrefix+"/config", "Effective plugin configuration"),
 			makeRoute("GET", routePrefix+"/preview", "Dry-run: compute the model metadata patch without writing"),
 			makeRoute("POST", routePrefix+"/sync", "Fetch upstream /v1/models and write missing metadata into the provider config"),
+			makeRoute("GET", routePrefix+changelogPath, "Model metadata sync change history"),
+		},
+		Resources: []pluginapi.ResourceRoute{
+			{Path: changelogPath, Menu: "变更日志", Description: "model-meta-sync 模型元数据同步历史", Handler: p},
+			{Path: changelogScriptPath, Handler: p},
 		},
 	}, nil
 }
@@ -167,6 +171,12 @@ func (p *pluginState) HandleManagement(ctx context.Context, req pluginapi.Manage
 		return p.handleSync(ctx, req, true)
 	case req.Method == "POST" && path == routePrefix+"/sync":
 		return p.handleSync(ctx, req, false)
+	case req.Method == "GET" && path == routePrefix+changelogPath:
+		return p.historyResponse()
+	case req.Method == "GET" && path == changelogResourceBase+changelogPath:
+		return changelogResource("text/html; charset=utf-8", changelogPage), nil
+	case req.Method == "GET" && path == changelogResourceBase+changelogScriptPath:
+		return changelogResource("text/javascript; charset=utf-8", changelogScript), nil
 	default:
 		return jsonResponse(404, map[string]any{"ok": false, "error": "not found", "path": path, "method": req.Method})
 	}

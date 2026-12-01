@@ -1,5 +1,5 @@
 PLUGIN_NAME ?= model-meta-sync
-VERSION ?= 0.4.4
+VERSION ?= 0.4.5
 DIST_DIR ?= plugins
 RELEASE_DIR ?= dist
 GOOS ?= $(shell go env GOOS)
