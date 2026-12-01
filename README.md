@@ -24,7 +24,7 @@ longer have to be typed by hand.</p>
   style does not have to be declared anywhere.
 - Packaging: plugin-store layout - `<id>_<version>_<goos>_<goarch>.zip` with the library at the zip
   root plus `checksums.txt` (see [Releases](#releases)).
-- Current release: **0.4.5**.
+- Current release: **0.4.6**.
 
 ## Why a plugin
 
@@ -113,7 +113,7 @@ Each platform archive holds exactly one dynamic library at its root (`model-meta
 `model-meta-sync.dylib` or `model-meta-sync.dll`) - the only layout the host installer accepts:
 
 ```bash
-VERSION=0.4.5
+VERSION=0.4.6
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/model-meta-sync_${VERSION}_linux_amd64.zip
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -205,9 +205,10 @@ Details and rollback: [`runbook/deploy.md`](runbook/deploy.md).
 
 ## Sync change history
 
-Open **变更日志** in the CPA Management Center sidebar to see the provider, model, field, and before/after
-values for each successful write. Enter the CPA management key when opening the page; the panel does
-not pass its credentials to plugin pages, and the page keeps the key only in memory for refreshes.
+Open **Model Meta Sync** in the CPA Management Center sidebar to see the provider, model, field, and
+before/after values for each successful write. Enter the CPA management key once per browser tab.
+The page reuses the key during that tab's session and clears it if CPA rejects it. History refreshes
+on entry, when the tab becomes visible again, and every 30 seconds while visible.
 
 The read-only page shows the latest 50 writes, newest first. Preview, failed, and no-op runs are
 excluded. History starts with the first write after upgrading and survives config reloads and restarts.
@@ -235,13 +236,14 @@ The plugin registers the descriptor the management UI and the plugin store read
 
 | Field | Value |
 |---|---|
-| `Name` | `model-meta-sync` - the plugin id and the `plugins.configs.<id>` key |
+| `Name` | `Model Meta Sync`, the label shown in the management UI |
 | `Version` | stamped from the release tag at build time (`-X main.pluginVersion=...`) |
 | `Author` | `LIEGU0317` |
 | `GitHubRepository` | this repository |
 | `Logo` | [`assets/logo.png`](assets/logo.png), served from `main` |
 | `ConfigFields` | every `plugins.configs.model-meta-sync` key with type, default, enum values and description |
 
+The plugin ID and configuration key are `model-meta-sync` and `plugins.configs.model-meta-sync`.
 `Logo` is the card image in the store and the management plugin list; `ConfigFields` is what the
 plugin's configuration form is generated from.
 `plugin/metadata_test.go` enforces both: it fails when a parsed config key is not advertised (or an

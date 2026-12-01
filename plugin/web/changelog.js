@@ -1,11 +1,28 @@
 const unlock = document.getElementById('unlock');
 const input = document.getElementById('key');
+const submit = unlock.querySelector('button');
 const refresh = document.getElementById('refresh');
 const statusMessage = document.getElementById('status');
 const historyView = document.getElementById('history');
 const historyURL = '../../../management/model-meta-sync/changelog';
+const sessionKey = 'model-meta-sync.management-key';
+const refreshInterval = 30_000;
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
 let managementKey = '';
+let displayedHistory = '';
+
+function rememberKey(key) {
+  managementKey = key;
+  try {
+    if (key) {
+      sessionStorage.setItem(sessionKey, key);
+    } else {
+      sessionStorage.removeItem(sessionKey);
+    }
+  } catch {
+    // Browser settings may block storage in the embedded page.
+  }
+}
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -60,10 +77,10 @@ function runDetails(run, index) {
   return details;
 }
 
-async function loadHistory(key) {
-  const submit = unlock.querySelector('button');
+async function loadHistory(key, background = false) {
+  if (!key || refresh.disabled) return;
   submit.disabled = refresh.disabled = true;
-  statusMessage.textContent = '正在加载变更日志…';
+  if (!background) statusMessage.textContent = '正在加载变更日志…';
   try {
     const response = await fetch(historyURL, {
       headers: { 'X-Management-Key': key },
@@ -72,7 +89,9 @@ async function loadHistory(key) {
       redirect: 'error',
     });
     if (response.status === 401 || response.status === 403) {
-      managementKey = '';
+      rememberKey('');
+      input.value = '';
+      displayedHistory = '';
       historyView.replaceChildren();
       unlock.hidden = false;
       refresh.hidden = true;
@@ -82,12 +101,17 @@ async function loadHistory(key) {
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const { runs } = await response.json();
-    historyView.replaceChildren(...runs.map(runDetails));
-    managementKey = key;
+    const serialized = JSON.stringify(runs);
+    if (displayedHistory !== serialized) {
+      historyView.replaceChildren(...runs.map(runDetails));
+      displayedHistory = serialized;
+    }
+    rememberKey(key);
     input.value = '';
     unlock.hidden = true;
     refresh.hidden = false;
-    statusMessage.textContent = runs.length ? `最近 ${runs.length} 次写入` : '暂无已写入的模型元数据变更。';
+    const status = runs.length ? `最近 ${runs.length} 次写入` : '暂无已写入的模型元数据变更。';
+    if (statusMessage.textContent !== status) statusMessage.textContent = status;
   } catch {
     statusMessage.textContent = '加载变更日志失败，请重试。';
   } finally {
@@ -97,9 +121,28 @@ async function loadHistory(key) {
 
 unlock.addEventListener('submit', (event) => {
   event.preventDefault();
-  const key = input.value.trim();
-  input.value = '';
-  if (key) void loadHistory(key);
+  void loadHistory(input.value.trim());
 });
 
 refresh.addEventListener('click', () => void loadHistory(managementKey));
+
+function refreshVisibleHistory() {
+  if (!document.hidden) void loadHistory(managementKey, true);
+}
+
+document.addEventListener('visibilitychange', refreshVisibleHistory);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) refreshVisibleHistory();
+});
+window.setInterval(refreshVisibleHistory, refreshInterval);
+
+try {
+  managementKey = sessionStorage.getItem(sessionKey) || '';
+} catch {
+  // The page can still use the key in memory when browser storage is unavailable.
+}
+if (managementKey) {
+  unlock.hidden = true;
+  refresh.hidden = false;
+  void loadHistory(managementKey);
+}

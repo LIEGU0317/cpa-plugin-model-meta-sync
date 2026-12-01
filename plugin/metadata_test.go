@@ -25,8 +25,8 @@ func TestMetadataIdentityFields(t *testing.T) {
 			t.Fatalf("metadata %s is empty; the host rejects plugins without it", name)
 		}
 	}
-	if meta.Name != pluginName {
-		t.Fatalf("metadata Name = %q, want the plugin id %q", meta.Name, pluginName)
+	if meta.Name != "Model Meta Sync" {
+		t.Fatalf("metadata Name = %q, want Model Meta Sync", meta.Name)
 	}
 	if !regexp.MustCompile(`^[0-9][0-9A-Za-z.+-]*$`).MatchString(meta.Version) {
 		t.Fatalf("metadata Version %q is not a valid plugin version", meta.Version)

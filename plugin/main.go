@@ -17,9 +17,10 @@ import (
 )
 
 const (
-	pluginName   = "model-meta-sync"
-	pluginAuthor = "LIEGU0317"
-	pluginRepo   = "https://github.com/LIEGU0317/cpa-plugin-model-meta-sync"
+	pluginName        = "model-meta-sync"
+	pluginDisplayName = "Model Meta Sync"
+	pluginAuthor      = "LIEGU0317"
+	pluginRepo        = "https://github.com/LIEGU0317/cpa-plugin-model-meta-sync"
 	// pluginLogo is the display asset CPA management clients render next to the
 	// plugin. It is served from the repository so the plugin store and the
 	// management UI show the same icon.
@@ -30,10 +31,10 @@ const (
 // pluginVersion is the metadata version CPA reports and the store compares
 // against the release tag. Release builds stamp it from the tag:
 //
-//	-ldflags "-X main.pluginVersion=0.4.5"
+//	-ldflags "-X main.pluginVersion=0.4.6"
 //
 // The default keeps a plain `go build` working during development.
-var pluginVersion = "0.4.5"
+var pluginVersion = "0.4.6"
 
 type pluginState struct {
 	mu         sync.Mutex
@@ -93,7 +94,7 @@ func buildPlugin(configYAML []byte, pluginDir string) (*pluginState, error) {
 // management UI render the plugin-owned configuration form.
 func (p *pluginState) metadata() pluginapi.Metadata {
 	return pluginapi.Metadata{
-		Name:             pluginName,
+		Name:             pluginDisplayName,
 		Version:          pluginVersion,
 		Author:           pluginAuthor,
 		GitHubRepository: pluginRepo,
@@ -151,7 +152,7 @@ func (p *pluginState) RegisterManagement(_ context.Context, _ pluginapi.Manageme
 			makeRoute("GET", routePrefix+changelogPath, "Model metadata sync change history"),
 		},
 		Resources: []pluginapi.ResourceRoute{
-			{Path: changelogPath, Menu: "变更日志", Description: "model-meta-sync 模型元数据同步历史", Handler: p},
+			{Path: changelogPath, Menu: pluginDisplayName, Description: "模型元数据同步历史", Handler: p},
 			{Path: changelogScriptPath, Handler: p},
 		},
 	}, nil

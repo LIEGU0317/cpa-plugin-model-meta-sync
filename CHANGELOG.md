@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.6
+
+- Use **Model Meta Sync** as the sidebar, page, and installed-plugin label.
+- Reuse the management key for the current browser tab and prompt again if CPA rejects it.
+- Refresh history on entry, when the tab becomes visible again, and every 30 seconds while visible.
+
 ## 0.4.5
 
 - Added a read-only **变更日志** page in the CPA Management Center sidebar, with the provider, model,
