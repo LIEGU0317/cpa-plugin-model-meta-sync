@@ -29,9 +29,13 @@
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--surface); color: var(--text); }
     main { max-width: 78rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
-    form, .history-status { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+    form, .history-status, .history-controls, .pager { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
     h1 { margin: 0 0 1rem; font-size: 1.5rem; }
     .history-status { margin: .75rem 0 1rem; }
+    .history-status #status { margin-inline-end: auto; }
+    .history-controls { gap: .75rem; }
+    .pager { gap: .5rem; }
+    .pager span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     p { margin: 0; color: var(--muted); line-height: 1.5; }
     button, input {
       font: inherit;
@@ -44,6 +48,7 @@
     input { width: min(100%, 18rem); }
     button, summary { cursor: pointer; }
     button:disabled { cursor: wait; opacity: .6; }
+    .pager button:disabled { cursor: default; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     details { margin-top: .75rem; border: 1px solid var(--line); border-radius: .5rem; }
     summary { padding: .8rem 1rem; font-weight: 600; }
@@ -70,7 +75,14 @@
     </form>
     <div class="history-status">
       <p id="status" role="status">输入管理密钥以查看模型元数据同步历史。</p>
-      <button id="refresh" type="button" hidden>刷新日志</button>
+      <div class="history-controls">
+        <button id="refresh" type="button" hidden>刷新日志</button>
+        <nav id="pager" class="pager" aria-label="变更日志分页" hidden>
+          <button id="newer-page" type="button">较新</button>
+          <span id="page-status"></span>
+          <button id="older-page" type="button">较旧</button>
+        </nav>
+      </div>
     </div>
     <section id="history" aria-label="模型元数据变更记录"></section>
   </main>

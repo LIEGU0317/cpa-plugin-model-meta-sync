@@ -24,7 +24,7 @@ longer have to be typed by hand.</p>
   style does not have to be declared anywhere.
 - Packaging: plugin-store layout - `<id>_<version>_<goos>_<goarch>.zip` with the library at the zip
   root plus `checksums.txt` (see [Releases](#releases)).
-- Current release: **0.4.6**.
+- Current release: **0.4.7**.
 
 ## Why a plugin
 
@@ -113,7 +113,7 @@ Each platform archive holds exactly one dynamic library at its root (`model-meta
 `model-meta-sync.dylib` or `model-meta-sync.dll`) - the only layout the host installer accepts:
 
 ```bash
-VERSION=0.4.6
+VERSION=0.4.7
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/model-meta-sync_${VERSION}_linux_amd64.zip
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -210,9 +210,10 @@ before/after values for each successful write. Enter the CPA management key once
 The page reuses the key during that tab's session and clears it if CPA rejects it. History refreshes
 on entry, when the tab becomes visible again, and every 30 seconds while visible.
 
-The read-only page shows the latest 50 writes, newest first. Preview, failed, and no-op runs are
-excluded. History starts with the first write after upgrading and survives config reloads and restarts.
-The plugin stores it beside the CPA config as `<config_path>.model-meta-sync-history.json`.
+The read-only page keeps the latest 50 writes but shows 10 per page, newest first, with older pages
+available from the pager. Preview, failed, and no-op runs are excluded. History starts with the first
+write after upgrading and survives config reloads and restarts. The plugin stores it beside the CPA
+config as `<config_path>.model-meta-sync-history.json`.
 
 ## Management API
 
@@ -223,7 +224,7 @@ Requires the normal CPA management key (`X-Management-Key` or `Authorization: Be
 | GET | `/v0/management/model-meta-sync/status` | last run report + effective config |
 | GET | `/v0/management/model-meta-sync/config` | effective config + redacted raw plugin config |
 | GET | `/v0/management/model-meta-sync/preview` | dry run: compute the patch, write nothing |
-| GET | `/v0/management/model-meta-sync/changelog` | recorded writes with per-field before/after values |
+| GET | `/v0/management/model-meta-sync/changelog` | recorded writes with per-field before/after values; `?page=N` selects a 10-write page |
 | POST | `/v0/management/model-meta-sync/sync` | fetch upstream `/v1/models` and write; `?dry_run=1`, `?provider=Name` |
 
 Every upstream failing -> HTTP 502, `ok:false`, file untouched. Unknown provider name -> 400.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.7
+
+- Paginate the change-history page in groups of 10 writes to keep both the AJAX response and the
+  rendered log compact.
+
 ## 0.4.6
 
 - Use **Model Meta Sync** as the sidebar, page, and installed-plugin label.

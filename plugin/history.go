@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -19,6 +20,7 @@ const (
 	changelogResourceBase = "/v0/resource/plugins/" + pluginName
 	historySuffix         = ".model-meta-sync-history.json"
 	historyLimit          = 50
+	historyPageSize       = 10
 )
 
 //go:embed web/changelog.html
@@ -39,6 +41,15 @@ type historyRun struct {
 type historyProvider struct {
 	Name    string        `json:"name"`
 	Changes []ModelChange `json:"changes"`
+}
+
+type historyResponsePayload struct {
+	OK         bool              `json:"ok"`
+	Runs       []json.RawMessage `json:"runs"`
+	Page       int               `json:"page"`
+	PageSize   int               `json:"page_size"`
+	TotalRuns  int               `json:"total_runs"`
+	TotalPages int               `json:"total_pages"`
 }
 
 func recordHistory(report *RunReport) error {
@@ -96,7 +107,17 @@ func readHistory(path string) ([]json.RawMessage, error) {
 	return runs, nil
 }
 
-func (p *pluginState) historyResponse() (pluginapi.ManagementResponse, error) {
+func (p *pluginState) historyResponse(req pluginapi.ManagementRequest) (pluginapi.ManagementResponse, error) {
+	page, errPage := parseHistoryPage(req.Query.Get("page"))
+	if errPage != nil {
+		response, responseErr := jsonResponse(http.StatusBadRequest, map[string]any{
+			"ok":    false,
+			"error": errPage.Error(),
+		})
+		response.Headers["Cache-Control"] = []string{"no-store"}
+		return response, responseErr
+	}
+
 	path, err := resolveConfigPath(p.cfg.ConfigPath)
 	var runs []json.RawMessage
 	if err == nil {
@@ -105,7 +126,7 @@ func (p *pluginState) historyResponse() (pluginapi.ManagementResponse, error) {
 		historyMu.Unlock()
 	}
 	status := http.StatusOK
-	var payload any = map[string]any{"ok": true, "runs": runs}
+	var payload any = paginateHistory(runs, page)
 	if err != nil {
 		status = http.StatusInternalServerError
 		payload = map[string]any{"ok": false, "error": "could not read model metadata change history"}
@@ -113,6 +134,43 @@ func (p *pluginState) historyResponse() (pluginapi.ManagementResponse, error) {
 	response, responseErr := jsonResponse(status, payload)
 	response.Headers["Cache-Control"] = []string{"no-store"}
 	return response, responseErr
+}
+
+func parseHistoryPage(raw string) (int, error) {
+	if raw == "" {
+		return 1, nil
+	}
+	page, err := strconv.Atoi(raw)
+	if err != nil || page < 1 {
+		return 0, errors.New("page must be a positive integer")
+	}
+	return page, nil
+}
+
+func paginateHistory(runs []json.RawMessage, requestedPage int) historyResponsePayload {
+	totalRuns := len(runs)
+	totalPages := (totalRuns + historyPageSize - 1) / historyPageSize
+	page := requestedPage
+	if totalPages == 0 {
+		page = 1
+	} else if page > totalPages {
+		page = totalPages
+	}
+
+	start := (page - 1) * historyPageSize
+	end := min(start+historyPageSize, totalRuns)
+	pageRuns := runs[start:end]
+	if pageRuns == nil {
+		pageRuns = []json.RawMessage{}
+	}
+	return historyResponsePayload{
+		OK:         true,
+		Runs:       pageRuns,
+		Page:       page,
+		PageSize:   historyPageSize,
+		TotalRuns:  totalRuns,
+		TotalPages: totalPages,
+	}
 }
 
 func changelogResource(contentType string, body []byte) pluginapi.ManagementResponse {

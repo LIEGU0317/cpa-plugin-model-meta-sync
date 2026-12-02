@@ -31,10 +31,10 @@ const (
 // pluginVersion is the metadata version CPA reports and the store compares
 // against the release tag. Release builds stamp it from the tag:
 //
-//	-ldflags "-X main.pluginVersion=0.4.6"
+//	-ldflags "-X main.pluginVersion=0.4.7"
 //
 // The default keeps a plain `go build` working during development.
-var pluginVersion = "0.4.6"
+var pluginVersion = "0.4.7"
 
 type pluginState struct {
 	mu         sync.Mutex
@@ -173,7 +173,7 @@ func (p *pluginState) HandleManagement(ctx context.Context, req pluginapi.Manage
 	case req.Method == "POST" && path == routePrefix+"/sync":
 		return p.handleSync(ctx, req, false)
 	case req.Method == "GET" && path == routePrefix+changelogPath:
-		return p.historyResponse()
+		return p.historyResponse(req)
 	case req.Method == "GET" && path == changelogResourceBase+changelogPath:
 		return changelogResource("text/html; charset=utf-8", changelogPage), nil
 	case req.Method == "GET" && path == changelogResourceBase+changelogScriptPath:

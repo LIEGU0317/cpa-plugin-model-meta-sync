@@ -2,6 +2,10 @@ const unlock = document.getElementById('unlock');
 const input = document.getElementById('key');
 const submit = unlock.querySelector('button');
 const refresh = document.getElementById('refresh');
+const pager = document.getElementById('pager');
+const newerPage = document.getElementById('newer-page');
+const olderPage = document.getElementById('older-page');
+const pageStatus = document.getElementById('page-status');
 const statusMessage = document.getElementById('status');
 const historyView = document.getElementById('history');
 const historyURL = '../../../management/model-meta-sync/changelog';
@@ -10,6 +14,10 @@ const refreshInterval = 30_000;
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
 let managementKey = '';
 let displayedHistory = '';
+let currentPage = 1;
+let totalPages = 0;
+let totalRuns = 0;
+let loading = false;
 
 function rememberKey(key) {
   managementKey = key;
@@ -77,12 +85,31 @@ function runDetails(run, index) {
   return details;
 }
 
-async function loadHistory(key, background = false) {
-  if (!key || refresh.disabled) return;
-  submit.disabled = refresh.disabled = true;
+function updatePager() {
+  pager.hidden = totalPages <= 1;
+  pageStatus.textContent = totalPages ? `第 ${currentPage} / ${totalPages} 页` : '';
+}
+
+function setBusy(busy) {
+  loading = busy;
+  submit.disabled = refresh.disabled = busy;
+  newerPage.disabled = busy || currentPage <= 1;
+  olderPage.disabled = busy || currentPage >= totalPages;
+}
+
+function resetPager() {
+  currentPage = 1;
+  totalPages = 0;
+  totalRuns = 0;
+  updatePager();
+}
+
+async function loadHistory(key, background = false, page = currentPage) {
+  if (!key || loading) return;
+  setBusy(true);
   if (!background) statusMessage.textContent = '正在加载变更日志…';
   try {
-    const response = await fetch(historyURL, {
+    const response = await fetch(`${historyURL}?page=${encodeURIComponent(page)}`, {
       headers: { 'X-Management-Key': key },
       cache: 'no-store',
       credentials: 'omit',
@@ -93,38 +120,55 @@ async function loadHistory(key, background = false) {
       input.value = '';
       displayedHistory = '';
       historyView.replaceChildren();
+      resetPager();
       unlock.hidden = false;
       refresh.hidden = true;
+      pager.hidden = true;
       statusMessage.textContent = '无法通过 CPA 管理认证，请检查管理密钥和管理访问权限。';
       input.focus();
       return;
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const { runs } = await response.json();
-    const serialized = JSON.stringify(runs);
+    const data = await response.json();
+    if (!Array.isArray(data.runs)) throw new Error('invalid history response');
+    currentPage = Number.isInteger(data.page) && data.page > 0 ? data.page : 1;
+    totalPages = Number.isInteger(data.total_pages) && data.total_pages > 0 ? data.total_pages : 0;
+    totalRuns = Number.isInteger(data.total_runs) && data.total_runs > 0 ? data.total_runs : 0;
+    const serialized = JSON.stringify([currentPage, totalPages, totalRuns, data.runs]);
     if (displayedHistory !== serialized) {
-      historyView.replaceChildren(...runs.map(runDetails));
+      historyView.replaceChildren(...data.runs.map(runDetails));
       displayedHistory = serialized;
     }
     rememberKey(key);
     input.value = '';
     unlock.hidden = true;
     refresh.hidden = false;
-    const status = runs.length ? `最近 ${runs.length} 次写入` : '暂无已写入的模型元数据变更。';
+    updatePager();
+    const status = !totalRuns
+      ? '暂无已写入的模型元数据变更。'
+      : totalPages > 1
+        ? `第 ${currentPage} / ${totalPages} 页 · 共 ${totalRuns} 次写入`
+        : `最近 ${totalRuns} 次写入`;
     if (statusMessage.textContent !== status) statusMessage.textContent = status;
   } catch {
     statusMessage.textContent = '加载变更日志失败，请重试。';
   } finally {
-    submit.disabled = refresh.disabled = false;
+    setBusy(false);
   }
 }
 
 unlock.addEventListener('submit', (event) => {
   event.preventDefault();
-  void loadHistory(input.value.trim());
+  void loadHistory(input.value.trim(), false, 1);
 });
 
 refresh.addEventListener('click', () => void loadHistory(managementKey));
+newerPage.addEventListener('click', () => {
+  if (currentPage > 1) void loadHistory(managementKey, false, currentPage - 1);
+});
+olderPage.addEventListener('click', () => {
+  if (currentPage < totalPages) void loadHistory(managementKey, false, currentPage + 1);
+});
 
 function refreshVisibleHistory() {
   if (!document.hidden) void loadHistory(managementKey, true);
