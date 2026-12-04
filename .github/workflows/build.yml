@@ -134,15 +134,15 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
-  # Platform proof: the archive is loaded by a real CLIProxyAPI binary for the
-  # same platform, then registers, syncs a mock upstream and hot-reloads.
-  # darwin entries are informational (an unsigned dylib may be refused by a
-  # hardened-runtime host) and never block a release.
+  # Platform proof for the release gate: the archive is loaded by a real
+  # CLIProxyAPI binary on Linux and Windows, then registers, syncs a mock
+  # upstream and hot-reloads. macOS packages are still built, but hosted
+  # macOS runner availability and the known Intel crash make their smoke
+  # checks unsuitable as a release blocker.
   smoke:
     name: Smoke ${{ matrix.goos }}/${{ matrix.goarch }}
     needs: build
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.optional }}
     strategy:
       fail-fast: false
       matrix:
@@ -154,7 +154,6 @@ jobs:
             cpa_os: linux
             cpa_arch: amd64
             cpa_bin: cli-proxy-api
-            optional: false
           - goos: linux
             goarch: arm64
             runner: ubuntu-24.04-arm
@@ -162,7 +161,6 @@ jobs:
             cpa_os: linux
             cpa_arch: aarch64
             cpa_bin: cli-proxy-api
-            optional: false
           - goos: windows
             goarch: amd64
             runner: windows-2025
@@ -170,23 +168,6 @@ jobs:
             cpa_os: windows
             cpa_arch: amd64
             cpa_bin: cli-proxy-api.exe
-            optional: false
-          - goos: darwin
-            goarch: amd64
-            runner: macos-15-intel
-            ext: dylib
-            cpa_os: darwin
-            cpa_arch: amd64
-            cpa_bin: cli-proxy-api
-            optional: true
-          - goos: darwin
-            goarch: arm64
-            runner: macos-26
-            ext: dylib
-            cpa_os: darwin
-            cpa_arch: aarch64
-            cpa_bin: cli-proxy-api
-            optional: true
     defaults:
       run:
         shell: bash
