@@ -77,7 +77,7 @@ jobs:
             ext: dylib
           - goos: darwin
             goarch: arm64
-            runner: macos-15
+            runner: macos-26
             ext: dylib
           - goos: windows
             goarch: amd64
@@ -181,7 +181,7 @@ jobs:
             optional: true
           - goos: darwin
             goarch: arm64
-            runner: macos-15
+            runner: macos-26
             ext: dylib
             cpa_os: darwin
             cpa_arch: aarch64
