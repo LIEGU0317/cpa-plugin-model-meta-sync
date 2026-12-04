@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,6 +10,56 @@ import (
 	"testing"
 	"time"
 )
+
+func TestNegotiatedPluginSchemaVersion(t *testing.T) {
+	for _, testCase := range []struct {
+		name string
+		host uint32
+		want uint32
+	}{
+		{name: "unset host schema", host: 0, want: 8},
+		{name: "older host", host: 7, want: 7},
+		{name: "schema 8 host", host: 8, want: 8},
+		{name: "current host", host: 11, want: 8},
+		{name: "future host", host: 12, want: 8},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := negotiatedPluginSchemaVersion(testCase.host); got != testCase.want {
+				t.Fatalf("negotiatedPluginSchemaVersion(%d) = %d, want %d", testCase.host, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestHandleRegisterAdvertisesNegotiatedSchema(t *testing.T) {
+	request, errMarshal := json.Marshal(abiLifecycleRequest{
+		ConfigYAML:    []byte("sync_on_start: false\n"),
+		SchemaVersion: 11,
+	})
+	if errMarshal != nil {
+		t.Fatal(errMarshal)
+	}
+	raw, errRegister := handleRegister(request)
+	if errRegister != nil {
+		t.Fatal(errRegister)
+	}
+	defer ModelMetaSyncPluginShutdown()
+
+	var envelope abiEnvelope
+	if errDecode := json.Unmarshal(raw, &envelope); errDecode != nil {
+		t.Fatal(errDecode)
+	}
+	if !envelope.OK {
+		t.Fatalf("registration failed: %+v", envelope.Error)
+	}
+	var registration abiRegistration
+	if errDecode := json.Unmarshal(envelope.Result, &registration); errDecode != nil {
+		t.Fatal(errDecode)
+	}
+	if registration.SchemaVersion != 8 {
+		t.Fatalf("registration schema = %d, want 8 for a schema-11 host", registration.SchemaVersion)
+	}
+}
 
 // A Go c-shared library is never unloaded, so anything the plugin started
 // keeps running after the host retires it. Shutdown must stop the timer loop,

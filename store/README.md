@@ -12,8 +12,9 @@ files here are the **store metadata** rather than a binary distribution channel.
 
 ## What a release must contain
 
-Every release tag is `v<version>` with a dotted numeric version, and carries one
-zip per platform plus one checksum file:
+Every release tag is `v<version>`; stable versions are dotted numeric, and
+previews use a semver prerelease suffix such as `v0.4.7-preview.2`. Each release
+carries one zip per platform plus one checksum file:
 
 ```text
 model-meta-sync_0.3.1_linux_amd64.zip

@@ -11,12 +11,12 @@ longer have to be typed by hand.</p>
 
 <p align="center">
   <a href="https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/latest"><img src="https://img.shields.io/github/v/release/LIEGU0317/cpa-plugin-model-meta-sync?label=release" alt="latest release"></a>
-  <img src="https://img.shields.io/badge/CLIProxyAPI-v8%20%C2%B7%20ABI%201%20%C2%B7%20schema%208-6f42c1" alt="CLIProxyAPI v8, plugin ABI 1, schema 8">
+  <img src="https://img.shields.io/badge/CLIProxyAPI-v8%20%C2%B7%20ABI%201%20%C2%B7%20schema%208-6f42c1" alt="CLIProxyAPI v8, plugin ABI 1, negotiated schema 8">
   <img src="https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20Windows-2ea44f" alt="linux, macOS, Windows">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/LIEGU0317/cpa-plugin-model-meta-sync" alt="license"></a>
 </p>
 
-- Host: **CPA v8** (plugin ABI 1 / schema 8), Go `c-shared` plugin (`CGO`).
+- Host: **CPA v8** (plugin ABI 1, negotiated up to schema 8), Go `c-shared` plugin (`CGO`).
 - Scope: **every enabled `openai-compatibility` provider** in the config. No vendor, host or address
   is hard-coded and no allow-list is required; `providers:` only narrows the set when you want to.
 - Matching: provider entries are selected **by provider name**. Models are matched **by model name**
@@ -24,7 +24,7 @@ longer have to be typed by hand.</p>
   style does not have to be declared anywhere.
 - Packaging: plugin-store layout - `<id>_<version>_<goos>_<goarch>.zip` with the library at the zip
   root plus `checksums.txt` (see [Releases](#releases)).
-- Current release: **0.4.7**.
+- Current release: **0.4.7-preview.2** (preview; latest stable is **0.4.6**).
 
 ## Why a plugin
 
@@ -113,7 +113,7 @@ Each platform archive holds exactly one dynamic library at its root (`model-meta
 `model-meta-sync.dylib` or `model-meta-sync.dll`) - the only layout the host installer accepts:
 
 ```bash
-VERSION=0.4.7
+VERSION=0.4.7-preview.2
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/model-meta-sync_${VERSION}_linux_amd64.zip
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -130,6 +130,10 @@ plugins/linux/amd64/model-meta-sync-v0.3.1.so.sha256   # 5e29f03ddfc273e54cb4e9e
 It is the exact library from `model-meta-sync_0.3.1_linux_amd64.zip` in the `v0.3.1` release (unzip it
 and you get the same sha256), built from this source with `-trimpath`, `CGO_ENABLED=1`, Go 1.26.10 and
 the CPA v8.0.47 SDK - which is what `go version -m` on the artifact reports.
+
+The current source builds against the CPA v8.1.15 SDK. It still advertises schema 8 (or the host's
+lower schema) because the plugin only uses the schema-8 contract; this keeps a new build loadable on
+older CPA v8 hosts instead of claiming the newer multi-provider/auth and scheduler capabilities.
 
 ### From source
 
@@ -256,8 +260,9 @@ and `logo-32.png` are rendered from it - `scripts/render-icon.sh` regenerates th
 
 ## Releases
 
-Release tags are `v<version>` with a dotted numeric version, and the tag is the only source of the
-published version. Each release carries one archive per platform plus `checksums.txt`:
+Release tags are `v<version>`; stable versions are dotted numeric, and previews use a semver
+prerelease suffix such as `v0.4.7-preview.2`. The tag is the only source of the published version.
+Each release carries one archive per platform plus `checksums.txt`:
 
 ```text
 model-meta-sync_0.3.1_linux_amd64.zip

@@ -69,8 +69,25 @@ type abiError struct {
 }
 
 type abiLifecycleRequest struct {
-	ConfigYAML []byte `json:"config_yaml"`
-	PluginDir  string `json:"plugin_dir,omitempty"`
+	ConfigYAML    []byte `json:"config_yaml"`
+	PluginDir     string `json:"plugin_dir,omitempty"`
+	SchemaVersion uint32 `json:"schema_version,omitempty"`
+}
+
+// maxPluginSchemaVersion is the newest plugin RPC contract this plugin uses.
+// The implementation only relies on schema-8 management behavior. Building
+// against a newer SDK must not raise the advertised version, because older
+// hosts reject plugins whose schema is newer than their own.
+const maxPluginSchemaVersion uint32 = 8
+
+// negotiatedPluginSchemaVersion keeps a latest-SDK build loadable on older
+// CPA v8 hosts. A host that does not advertise a schema keeps the historical
+// schema-8 registration.
+func negotiatedPluginSchemaVersion(host uint32) uint32 {
+	if host == 0 || host > maxPluginSchemaVersion {
+		return maxPluginSchemaVersion
+	}
+	return host
 }
 
 type abiRegistration struct {
@@ -223,7 +240,7 @@ func handleRegister(request []byte) ([]byte, error) {
 	abiState.shuttingDown = false
 	abiState.Unlock()
 	return abiOKEnvelope(abiRegistration{
-		SchemaVersion: pluginabi.SchemaVersion,
+		SchemaVersion: negotiatedPluginSchemaVersion(req.SchemaVersion),
 		Metadata:      p.metadata(),
 		Capabilities: abiCapabilities{
 			ManagementAPI: true,

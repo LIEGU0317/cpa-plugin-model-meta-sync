@@ -31,8 +31,8 @@ func TestMetadataIdentityFields(t *testing.T) {
 	if !regexp.MustCompile(`^[0-9][0-9A-Za-z.+-]*$`).MatchString(meta.Version) {
 		t.Fatalf("metadata Version %q is not a valid plugin version", meta.Version)
 	}
-	if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(meta.Version) {
-		t.Fatalf("metadata Version %q must be dotted numeric: the store derives it from a v<version> tag", meta.Version)
+	if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$`).MatchString(meta.Version) {
+		t.Fatalf("metadata Version %q must be dotted numeric with an optional prerelease suffix", meta.Version)
 	}
 	if meta.GitHubRepository != pluginRepo {
 		t.Fatalf("metadata GitHubRepository = %q, want %q", meta.GitHubRepository, pluginRepo)
