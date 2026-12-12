@@ -237,7 +237,13 @@ jobs:
           # nullglob keeps an unmatched pattern from ending the step under set -e
           shopt -s nullglob
           for archive in *.tar.gz; do tar -xzf "${archive}"; done
-          for archive in *.zip; do unzip -o -q "${archive}"; done
+          for archive in *.zip; do
+            if [[ "${{ matrix.cpa_os }}" == "windows" ]]; then
+              powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '${archive}' -DestinationPath '.' -Force"
+            else
+              unzip -o -q "${archive}"
+            fi
+          done
           shopt -u nullglob
           bin="$(find . -maxdepth 3 -type f -name '${{ matrix.cpa_bin }}' | head -1)"
           if [[ -z "${bin}" ]]; then
