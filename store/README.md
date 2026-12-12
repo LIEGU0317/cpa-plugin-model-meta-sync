@@ -7,6 +7,9 @@ files here are the **store metadata** rather than a binary distribution channel.
   `plugins[]` in `router-for-me/CLIProxyAPI-Plugins-Store`'s `registry.json`.
   The store merges pull requests in order; an update to `logo`, `tags` or
   `description` keeps the entry's original position.
+- `locales` carries the store-card name and description selected by the CPA
+  Management Center language. This entry ships `en` and `zh-CN`; the base
+  `name`/`description` remain the English fallback.
 - `version` is intentionally omitted: the store reads the repository's latest
   release and derives the version from the tag, so the entry never goes stale.
 

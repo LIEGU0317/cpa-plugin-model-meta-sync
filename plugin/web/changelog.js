@@ -10,14 +10,148 @@ const statusMessage = document.getElementById('status');
 const historyView = document.getElementById('history');
 const historyURL = '../../../management/model-meta-sync/changelog';
 const sessionKey = 'model-meta-sync.management-key';
+const cpaLanguageKey = 'cli-proxy-language';
 const refreshInterval = 30_000;
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
+
+const messages = {
+  'zh-CN': {
+    documentTitle: 'Model Meta Sync · 模型元数据同步',
+    managementKey: 'CPA 管理密钥',
+    viewHistory: '查看日志',
+    refresh: '刷新日志',
+    pagerLabel: '变更日志分页',
+    newer: '较新',
+    older: '较旧',
+    historyLabel: '模型元数据变更记录',
+    prompt: '输入管理密钥以查看模型元数据同步历史。',
+    loading: '正在加载变更日志…',
+    authError: '无法通过 CPA 管理认证，请检查管理密钥和管理访问权限。',
+    loadError: '加载变更日志失败，请重试。',
+    empty: '暂无已写入的模型元数据变更。',
+    pageSummary: '第 {{page}} / {{total}} 页 · 共 {{runs}} 次写入',
+    recentSummary: '最近 {{runs}} 次写入',
+    pageStatus: '第 {{page}} / {{total}} 页',
+    runSummary: '{{providers}} 个供应商 · {{fields}} 处字段变更',
+    detailLabel: '{{time}}的字段明细',
+    provider: '供应商',
+    model: '模型',
+    field: '字段',
+    before: '修改前',
+    after: '修改后',
+  },
+  en: {
+    documentTitle: 'Model Meta Sync · Model metadata sync',
+    managementKey: 'CPA management key',
+    viewHistory: 'View history',
+    refresh: 'Refresh history',
+    pagerLabel: 'Change history pagination',
+    newer: 'Newer',
+    older: 'Older',
+    historyLabel: 'Model metadata change history',
+    prompt: 'Enter the CPA management key to view model metadata sync history.',
+    loading: 'Loading change history…',
+    authError: 'CPA management authentication failed. Check the management key and access settings.',
+    loadError: 'Could not load change history. Try again.',
+    empty: 'No model metadata changes have been written yet.',
+    pageSummary: 'Page {{page}} of {{total}} · {{runs}} writes total',
+    recentSummary: 'Last {{runs}} writes',
+    pageStatus: 'Page {{page}} of {{total}}',
+    runSummary: '{{providers}} providers · {{fields}} fields changed',
+    detailLabel: 'Field details for {{time}}',
+    provider: 'Provider',
+    model: 'Model',
+    field: 'Field',
+    before: 'Before',
+    after: 'After',
+  },
+};
+
+let language = 'en';
+let dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
 let managementKey = '';
 let displayedHistory = '';
+let lastHistory = null;
 let currentPage = 1;
 let totalPages = 0;
 let totalRuns = 0;
 let loading = false;
+let statusKind = 'prompt';
+let statusVars = {};
+
+function format(template, vars = {}) {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => (
+    Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : ''
+  ));
+}
+
+function t(key, vars = {}) {
+  const table = messages[language] || messages.en;
+  return format(table[key] ?? messages.en[key] ?? key, vars);
+}
+
+function cpaLanguage() {
+  try {
+    const raw = localStorage.getItem(cpaLanguageKey);
+    if (!raw) return null;
+    let value = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      value = parsed?.state?.language ?? parsed?.language ?? parsed;
+    } catch {
+      // Older CPA builds may persist the bare locale string.
+    }
+    if (typeof value !== 'string') return null;
+    const normalized = value.trim().toLowerCase();
+    if (!normalized) return null;
+    // The plugin ships Chinese and English copy. Every other CPA locale falls
+    // back to English, matching the management center's own base language.
+    return normalized.startsWith('zh') ? 'zh-CN' : 'en';
+  } catch {
+    return null;
+  }
+}
+
+function detectLanguage() {
+  const cpa = cpaLanguage();
+  if (cpa) return cpa;
+  const browser = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
+  return browser.startsWith('zh') ? 'zh-CN' : 'en';
+}
+
+function renderStatus() {
+  statusMessage.textContent = t(statusKind, statusVars);
+}
+
+function setStatus(kind, vars = {}) {
+  statusKind = kind;
+  statusVars = vars;
+  renderStatus();
+}
+
+function applyLanguage(next) {
+  language = next === 'zh-CN' ? 'zh-CN' : 'en';
+  document.documentElement.lang = language;
+  document.title = t('documentTitle');
+  dateFormat = new Intl.DateTimeFormat(language === 'zh-CN' ? 'zh-CN' : 'en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+    hour12: false,
+  });
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.dataset.i18n);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-aria-label]')) {
+    node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel));
+  }
+  renderStatus();
+  updatePager();
+  renderHistory(true);
+}
+
+function syncLanguage() {
+  const next = detectLanguage();
+  if (next !== language) applyLanguage(next);
+}
 
 function rememberKey(key) {
   managementKey = key;
@@ -48,17 +182,20 @@ function runDetails(run, index) {
   const summary = document.createElement('summary');
   const time = element('time', dateFormat.format(new Date(run.written_at)));
   time.dateTime = run.written_at;
-  summary.append(time, element('span', `${run.providers.length} 个供应商 · ${run.changed_fields} 处字段变更`));
+  summary.append(time, element('span', t('runSummary', {
+    providers: run.providers.length,
+    fields: run.changed_fields,
+  })));
   details.append(summary);
 
   const tableWrap = document.createElement('div');
   tableWrap.className = 'table-wrap';
   tableWrap.tabIndex = 0;
   tableWrap.setAttribute('role', 'region');
-  tableWrap.setAttribute('aria-label', `${time.textContent}的字段明细`);
+  tableWrap.setAttribute('aria-label', t('detailLabel', { time: time.textContent }));
   const table = document.createElement('table');
   const header = table.createTHead().insertRow();
-  for (const label of ['供应商', '模型', '字段', '修改前', '修改后']) {
+  for (const label of [t('provider'), t('model'), t('field'), t('before'), t('after')]) {
     const cell = element('th', label);
     cell.scope = 'col';
     header.append(cell);
@@ -85,9 +222,21 @@ function runDetails(run, index) {
   return details;
 }
 
+function renderHistory(force = false) {
+  if (!lastHistory) {
+    displayedHistory = '';
+    historyView.replaceChildren();
+    return;
+  }
+  const serialized = JSON.stringify([currentPage, totalPages, totalRuns, lastHistory]);
+  if (!force && displayedHistory === serialized) return;
+  historyView.replaceChildren(...lastHistory.map(runDetails));
+  displayedHistory = serialized;
+}
+
 function updatePager() {
   pager.hidden = totalPages <= 1;
-  pageStatus.textContent = totalPages ? `第 ${currentPage} / ${totalPages} 页` : '';
+  pageStatus.textContent = totalPages ? t('pageStatus', { page: currentPage, total: totalPages }) : '';
 }
 
 function setBusy(busy) {
@@ -101,13 +250,15 @@ function resetPager() {
   currentPage = 1;
   totalPages = 0;
   totalRuns = 0;
+  lastHistory = null;
+  displayedHistory = '';
   updatePager();
 }
 
 async function loadHistory(key, background = false, page = currentPage) {
   if (!key || loading) return;
   setBusy(true);
-  if (!background) statusMessage.textContent = '正在加载变更日志…';
+  if (!background) setStatus('loading');
   try {
     const response = await fetch(`${historyURL}?page=${encodeURIComponent(page)}`, {
       headers: { 'X-Management-Key': key },
@@ -118,13 +269,11 @@ async function loadHistory(key, background = false, page = currentPage) {
     if (response.status === 401 || response.status === 403) {
       rememberKey('');
       input.value = '';
-      displayedHistory = '';
-      historyView.replaceChildren();
       resetPager();
       unlock.hidden = false;
       refresh.hidden = true;
       pager.hidden = true;
-      statusMessage.textContent = '无法通过 CPA 管理认证，请检查管理密钥和管理访问权限。';
+      setStatus('authError');
       input.focus();
       return;
     }
@@ -134,24 +283,22 @@ async function loadHistory(key, background = false, page = currentPage) {
     currentPage = Number.isInteger(data.page) && data.page > 0 ? data.page : 1;
     totalPages = Number.isInteger(data.total_pages) && data.total_pages > 0 ? data.total_pages : 0;
     totalRuns = Number.isInteger(data.total_runs) && data.total_runs > 0 ? data.total_runs : 0;
-    const serialized = JSON.stringify([currentPage, totalPages, totalRuns, data.runs]);
-    if (displayedHistory !== serialized) {
-      historyView.replaceChildren(...data.runs.map(runDetails));
-      displayedHistory = serialized;
-    }
+    lastHistory = data.runs;
+    renderHistory();
     rememberKey(key);
     input.value = '';
     unlock.hidden = true;
     refresh.hidden = false;
     updatePager();
-    const status = !totalRuns
-      ? '暂无已写入的模型元数据变更。'
-      : totalPages > 1
-        ? `第 ${currentPage} / ${totalPages} 页 · 共 ${totalRuns} 次写入`
-        : `最近 ${totalRuns} 次写入`;
-    if (statusMessage.textContent !== status) statusMessage.textContent = status;
+    if (!totalRuns) {
+      setStatus('empty');
+    } else if (totalPages > 1) {
+      setStatus('pageSummary', { page: currentPage, total: totalPages, runs: totalRuns });
+    } else {
+      setStatus('recentSummary', { runs: totalRuns });
+    }
   } catch {
-    statusMessage.textContent = '加载变更日志失败，请重试。';
+    setStatus('loadError');
   } finally {
     setBusy(false);
   }
@@ -171,15 +318,21 @@ olderPage.addEventListener('click', () => {
 });
 
 function refreshVisibleHistory() {
+  syncLanguage();
   if (!document.hidden) void loadHistory(managementKey, true);
 }
 
 document.addEventListener('visibilitychange', refreshVisibleHistory);
+window.addEventListener('storage', (event) => {
+  if (event.key === cpaLanguageKey || event.key === null) syncLanguage();
+});
 window.addEventListener('pageshow', (event) => {
+  syncLanguage();
   if (event.persisted) refreshVisibleHistory();
 });
 window.setInterval(refreshVisibleHistory, refreshInterval);
 
+applyLanguage(detectLanguage());
 try {
   managementKey = sessionStorage.getItem(sessionKey) || '';
 } catch {

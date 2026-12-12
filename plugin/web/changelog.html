@@ -69,22 +69,22 @@
   <main>
     <h1>Model Meta Sync</h1>
     <form id="unlock" autocomplete="off">
-      <label for="key">CPA 管理密钥</label>
+      <label for="key" data-i18n="managementKey">CPA 管理密钥</label>
       <input id="key" type="password" required>
-      <button type="submit">查看日志</button>
+      <button type="submit" data-i18n="viewHistory">查看日志</button>
     </form>
     <div class="history-status">
       <p id="status" role="status">输入管理密钥以查看模型元数据同步历史。</p>
       <div class="history-controls">
-        <button id="refresh" type="button" hidden>刷新日志</button>
-        <nav id="pager" class="pager" aria-label="变更日志分页" hidden>
-          <button id="newer-page" type="button">较新</button>
+        <button id="refresh" type="button" data-i18n="refresh" hidden>刷新日志</button>
+        <nav id="pager" class="pager" data-i18n-aria-label="pagerLabel" aria-label="变更日志分页" hidden>
+          <button id="newer-page" type="button" data-i18n="newer">较新</button>
           <span id="page-status"></span>
-          <button id="older-page" type="button">较旧</button>
+          <button id="older-page" type="button" data-i18n="older">较旧</button>
         </nav>
       </div>
     </div>
-    <section id="history" aria-label="模型元数据变更记录"></section>
+    <section id="history" data-i18n-aria-label="historyLabel" aria-label="模型元数据变更记录"></section>
   </main>
 </body>
 </html>

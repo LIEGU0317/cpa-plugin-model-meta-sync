@@ -31,10 +31,10 @@ const (
 // pluginVersion is the metadata version CPA reports and the store compares
 // against the release tag. Release builds stamp it from the tag:
 //
-//	-ldflags "-X main.pluginVersion=0.4.7-preview.2"
+//	-ldflags "-X main.pluginVersion=0.4.7"
 //
 // The default keeps a plain `go build` working during development.
-var pluginVersion = "0.4.7-preview.2"
+var pluginVersion = "0.4.7"
 
 type pluginState struct {
 	mu         sync.Mutex
@@ -107,11 +107,11 @@ func (p *pluginState) metadata() pluginapi.Metadata {
 			{Name: "include_disabled", Type: pluginapi.ConfigFieldTypeBoolean, Default: false,
 				Description: "Also sync providers marked disabled in the CPA config."},
 			{Name: "mode", Type: pluginapi.ConfigFieldTypeEnum, EnumValues: []string{"missing", "always"}, Default: "missing",
-				Description: "missing fills empty fields only; always recomputes the configured fields."},
+				Description: "missing fills empty fields and overwrites only overwrite_fields; always recomputes every field in fields."},
 			{Name: "fields", Type: pluginapi.ConfigFieldTypeArray, Default: allFields,
-				Description: "Subset of display-name, max-context-length, input-modalities, output-modalities, thinking."},
+				Description: "Fields to sync: display-name, max-context-length, input-modalities, output-modalities, thinking. Include thinking to let the upstream declare reasoning levels."},
 			{Name: "overwrite_fields", Type: pluginapi.ConfigFieldTypeArray, Default: []string{},
-				Description: "Fields that stay authoritative upstream even in missing mode; empty means never overwrite."},
+				Description: "In missing mode, these fields stay authoritative upstream. Add thinking for upstream-owned reasoning; empty means never overwrite."},
 			{Name: "timeout_seconds", Type: pluginapi.ConfigFieldTypeInteger, Default: defaultTimeoutSec,
 				Description: "Upstream model-list request timeout in seconds."},
 			{Name: "backup_keep", Type: pluginapi.ConfigFieldTypeInteger, Default: defaultBackupKeep,

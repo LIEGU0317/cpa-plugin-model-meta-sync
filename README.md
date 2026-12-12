@@ -24,7 +24,7 @@ longer have to be typed by hand.</p>
   style does not have to be declared anywhere.
 - Packaging: plugin-store layout - `<id>_<version>_<goos>_<goarch>.zip` with the library at the zip
   root plus `checksums.txt` (see [Releases](#releases)).
-- Current release: **0.4.7-preview.2** (preview; latest stable is **0.4.6**).
+- Current release: **0.4.7**.
 
 ## Why a plugin
 
@@ -91,6 +91,23 @@ different endpoint from `gpt-4o`.
   `warnings[]`) instead of leaking writes across providers.
 - Multi-document YAML configs are rejected, never rewritten.
 
+### Upstream-owned reasoning
+
+To let the upstream catalog own `thinking.levels` without making every other field authoritative,
+keep `mode: missing` and opt only reasoning into overwrite:
+
+```yaml
+mode: missing
+fields: [display-name, max-context-length, input-modalities, output-modalities, thinking]
+overwrite_fields: [thinking]
+```
+
+To make every listed field authoritative, use `mode: always` and omit `overwrite_fields`; in that
+mode the list has no effect. The plugin overwrites reasoning only when the upstream declares
+reasoning support and at least one valid level. If the upstream stops returning those declarations,
+the existing `thinking` block is left in place rather than cleared. Codex OAuth/built-in Codex models
+are not in `openai-compatibility` and are therefore outside this plugin's scope.
+
 ## Install
 
 ### From the plugin store
@@ -113,7 +130,7 @@ Each platform archive holds exactly one dynamic library at its root (`model-meta
 `model-meta-sync.dylib` or `model-meta-sync.dll`) - the only layout the host installer accepts:
 
 ```bash
-VERSION=0.4.7-preview.2
+VERSION=0.4.7
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/model-meta-sync_${VERSION}_linux_amd64.zip
 curl -LO https://github.com/LIEGU0317/cpa-plugin-model-meta-sync/releases/download/v$VERSION/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -218,6 +235,21 @@ The read-only page keeps the latest 50 writes but shows 10 per page, newest firs
 available from the pager. Preview, failed, and no-op runs are excluded. History starts with the first
 write after upgrading and survives config reloads and restarts. The plugin stores it beside the CPA
 config as `<config_path>.model-meta-sync-history.json`.
+
+### Language behavior
+
+The change-history page follows the CPA Management Center language instead of hard-coding Chinese.
+It reads CPA's `cli-proxy-language` local-storage value (including the persisted
+`{"state":{"language":"..."}}` form), listens for language changes, and re-renders its labels, table
+headers, status text, date formatting and pagination live. Any `zh*` locale maps to Chinese; every
+other CPA locale falls back to English. If no CPA language is stored, the page uses the browser
+language.
+
+The plugin-store card uses the `locales.en` and `locales.zh-CN` entries in
+[`store/registry-entry.json`](store/registry-entry.json), so its name and description follow the same
+Chinese/English choice. Static registration metadata (`sdk/pluginapi.Metadata`, including
+`ConfigFields` descriptions, and management route descriptions) has no locale field in the current
+CPA plugin ABI; those values remain fixed regardless of the Management Center language.
 
 ## Management API
 

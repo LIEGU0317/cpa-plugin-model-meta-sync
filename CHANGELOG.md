@@ -1,12 +1,30 @@
 # Changelog
 
+## 0.4.7
+
+- **Stable 0.4.7 replaces the preview release.** The final release contains the preview line's schema
+  8 build plus the completed language and documentation changes.
+- **The change-history page follows the CPA language.** It reads CPA's `cli-proxy-language`
+  local-storage state, switches Chinese/English copy and date formatting without reloading, and
+  re-renders already-loaded history when the language changes. Other CPA locales fall back to English.
+- **Store-card locales cover both languages.** `store/registry-entry.json` now carries `en` and
+  `zh-CN` names/descriptions for the CPA plugin store.
+- **Reasoning ownership is documented in the plugin copy.** The `mode`, `fields` and
+  `overwrite_fields` descriptions and README now spell out the `missing` + `overwrite_fields:
+  [thinking]` recipe and the fact that Codex OAuth/built-in Codex models are outside this plugin.
+- Build against the CPA v8.1.15 SDK. The plugin continues to negotiate schema 8 (or the host's lower
+  schema), so the artifact remains loadable on older CPA v8 hosts and does not advertise schema 9-11
+  capabilities it does not use.
+- Paginate the change-history page in groups of 10 writes to keep both the AJAX response and the
+  rendered log compact.
+
 ## 0.4.7-preview.2
 
 - Build against the CPA v8.1.15 SDK. The plugin continues to negotiate schema 8 (or the host's lower
   schema), so a new artifact remains loadable on older CPA v8 hosts and does not advertise schema
   9-11 capabilities it does not use.
 
-## 0.4.7
+## 0.4.7-preview
 
 - Paginate the change-history page in groups of 10 writes to keep both the AJAX response and the
   rendered log compact.
