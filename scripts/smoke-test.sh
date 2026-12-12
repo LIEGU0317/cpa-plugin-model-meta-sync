@@ -32,12 +32,27 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 rm -rf "${work}"
 mkdir -p "${work}/plugins/${GOOS}/${GOARCH}"
 
+extract_zip() {
+    local archive="$1" destination="$2"
+    if [[ "${GOOS}" == "windows" ]]; then
+        # Git Bash on the Windows runner does not ship unzip; use the built-in
+        # PowerShell cmdlet with Windows paths instead.
+        local archive_win destination_win
+        archive_win="$(cygpath -w "${archive}")"
+        destination_win="$(cygpath -w "${destination}")"
+        powershell.exe -NoProfile -NonInteractive -Command \
+            "Expand-Archive -LiteralPath '${archive_win}' -DestinationPath '${destination_win}' -Force"
+    else
+        unzip -o -q "${archive}" -d "${destination}"
+    fi
+}
+
 archive="$(ls "${ARTIFACTS_DIR}"/model-meta-sync_"${VERSION}"_"${GOOS}"_"${GOARCH}".zip 2>/dev/null | head -1 || true)"
 if [[ -z "${archive}" ]]; then
     echo "no archive for ${GOOS}/${GOARCH} in ${ARTIFACTS_DIR}" >&2
     exit 1
 fi
-unzip -o -q "${archive}" -d "${work}/plugins/${GOOS}/${GOARCH}"
+extract_zip "${archive}" "${work}/plugins/${GOOS}/${GOARCH}"
 if [[ ! -f "${work}/plugins/${GOOS}/${GOARCH}/model-meta-sync.${EXT}" ]]; then
     echo "${archive} does not contain model-meta-sync.${EXT}" >&2
     exit 1
