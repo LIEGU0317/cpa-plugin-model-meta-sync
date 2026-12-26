@@ -133,6 +133,10 @@ jobs:
           name: ${{ env.ARCHIVE_NAME }}
           path: dist/*.zip
           if-no-files-found: error
+          # Only the smoke/release jobs in this run consume these; the
+          # durable copy is the GitHub Release asset. Default 90-day
+          # retention filled the account artifact quota (235MB here).
+          retention-days: 1
 
   # Platform proof for the release gate: the archive is loaded by a real
   # CLIProxyAPI binary on Linux and Windows, then registers, syncs a mock
